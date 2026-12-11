@@ -7,6 +7,7 @@ import binascii
 import cloudpickle
 import pickle
 
+
 def serialize_task(function, args=(), kwargs=None):
     """Serialize a function and its arguments as a Base64 string."""
     if not callable(function):
@@ -28,7 +29,7 @@ def serialize_task(function, args=(), kwargs=None):
     }
 
     serialized = cloudpickle.dumps(task)
-    return base64.b64encode(serialized).decode("ascii")
+    return base64.b64encode(serialized).decode("utf-8")
 
 
 def deserialize_task(encoded_task):
@@ -39,23 +40,24 @@ def deserialize_task(encoded_task):
     try:
         serialized = base64.b64decode(encoded_task, validate=True)
         task = cloudpickle.loads(serialized)
+
     except (
         binascii.Error,
         ValueError,
+        pickle.UnpicklingError,
         EOFError,
-        TypeError,
         AttributeError,
         ImportError,
         IndexError,
-        pickle.UnpicklingError,
-    ) as error:
-        raise ValueError("Invalid serialized task data") from error
+        TypeError,
+    ) as exc:
+        raise ValueError("Invalid serialized task data") from exc
 
     if not isinstance(task, dict):
         raise ValueError("Invalid task: expected a dictionary")
 
     if not callable(task.get("function")):
-        raise ValueError("Invalid task: function is missing")
+        raise ValueError("Invalid task: function must be callable")
 
     if not isinstance(task.get("args"), tuple):
         raise ValueError("Invalid task: args must be a tuple")
